@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Momentum - UPSC & UPPSC 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #0f172a, #020617);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+        }
+
+        .countdown-card {
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .countdown-card:hover {
+            transform: translateY(-8px);
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(99, 102, 241, 0.4);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+        }
+
+        .number-glow {
+            text-shadow: 0 0 15px rgba(99, 102, 241, 0.6);
+        }
+
+        .exam-badge {
+            background: linear-gradient(90deg, #6366f1, #a855f7);
+            padding: 2px 10px;
+            border-radius: 99px;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+        }
+
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.95); }
+        }
+
+        .animate-pulse-soft {
+            animation: pulse-soft 3s infinite;
+        }
+
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        .loading-shimmer {
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-12">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-16 gap-8">
+            <div class="text-center md:text-left">
+                <h1 class="text-5xl md:text-6xl font-extrabold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 via-purple-300 to-cyan-300">
+                    Momentum <span class="text-2xl font-light text-slate-500 ml-2">2026</span>
+                </h1>
+                <p class="text-slate-400 mt-3 text-lg font-medium">UPSC & UPPSC Official Tracker.</p>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="toggleModal(true)" class="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 transition-all rounded-2xl font-bold flex items-center gap-3 shadow-xl shadow-indigo-500/20 active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                    </svg>
+                    New Personal Goal
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Stats -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+            <div class="glass p-5 text-center">
+                <p class="text-slate-500 text-[10px] uppercase font-black tracking-widest mb-1">Target Exams</p>
+                <p id="stat-total" class="text-3xl font-black text-white">--</p>
+            </div>
+            <div class="glass p-5 text-center overflow-hidden">
+                <p class="text-slate-500 text-[10px] uppercase font-black tracking-widest mb-1">Next Deadline</p>
+                <p id="stat-next" class="text-sm font-bold truncate text-indigo-300">Calculating...</p>
+            </div>
+            <div class="glass p-5 text-center">
+                <p class="text-slate-500 text-[10px] uppercase font-black tracking-widest mb-1">UPSC Countdown</p>
+                <p id="stat-upsc" class="text-3xl font-black text-cyan-400">--</p>
+            </div>
+            <div class="glass p-5 text-center">
+                <p class="text-slate-500 text-[10px] uppercase font-black tracking-widest mb-1">Cloud Sync</p>
+                <p id="auth-status" class="text-sm font-bold text-slate-400 flex items-center justify-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-slate-600"></span> Connecting...
+                </p>
+            </div>
+        </div>
+
+        <!-- Grid Container -->
+        <div id="countdown-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Skeletons while loading -->
+            <div class="glass p-8 h-64 loading-shimmer opacity-20"></div>
+            <div class="glass p-8 h-64 loading-shimmer opacity-20"></div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden flex flex-col items-center justify-center py-20 text-center">
+            <div class="w-24 h-24 bg-slate-800/50 rounded-full flex items-center justify-center mb-6 text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h3 class="text-2xl font-bold text-slate-300">No active tracking</h3>
+            <p class="text-slate-500 mt-2">All countdowns completed or removed.</p>
+            <button onclick="window.location.reload()" class="mt-6 text-indigo-400 hover:text-indigo-300 font-semibold underline decoration-2 underline-offset-4">Restore Dashboard</button>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+        <div class="glass w-full max-w-md p-10 shadow-2xl border-white/20">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-black">Track New Event</h2>
+                <button onclick="toggleModal(false)" class="text-slate-400 hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Event Title</label>
+                    <input type="text" id="event-name" placeholder="e.g. My Revision Goal" 
+                        class="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-lg font-medium">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Target Date & Time</label>
+                    <input type="datetime-local" id="event-date" 
+                        class="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-lg font-medium">
+                </div>
+                <button onclick="addCountdown()" class="w-full py-5 bg-indigo-600 hover:bg-indigo-500 rounded-2xl font-black text-lg mt-4 transition-all shadow-2xl shadow-indigo-500/30 active:scale-95">
+                    Add to Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, deleteDoc, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Constants from environment
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'momentum-2026';
+        
+        // Initialize
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Official Corrected Dates (Limited to UPSC and UPPSC)
+        const officialExams = [
+            { name: "UPSC Prelims 2026", target: new Date('2026-05-24T09:30:00').getTime(), type: 'National', isOfficial: true },
+            { name: "UPPSC PCS Prelims 2026", target: new Date('2026-12-06T09:30:00').getTime(), type: 'UP State', isOfficial: true }
+        ];
+
+        let user = null;
+        let countdowns = [];
+
+        // Auth Flow
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth failed:", err);
+                showToast("Connection failed. Offline mode.");
+            }
+        };
+
+        onAuthStateChanged(auth, (u) => {
+            user = u;
+            if (user) {
+                document.getElementById('auth-status').innerHTML = `<span class="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span> Connected`;
+                setupListener();
+            }
+        });
+
+        const setupListener = () => {
+            if (!user) return;
+            const userCol = collection(db, 'artifacts', appId, 'users', user.uid, 'exams');
+            
+            onSnapshot(userCol, (snapshot) => {
+                const customExams = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                countdowns = [...officialExams, ...customExams];
+                render();
+            }, (error) => {
+                console.error("Firestore error:", error);
+                countdowns = [...officialExams];
+                render();
+            });
+        };
+
+        // Actions
+        window.addCountdown = async () => {
+            if (!user) return showToast("Authenticating...");
+            
+            const name = document.getElementById('event-name').value;
+            const dateStr = document.getElementById('event-date').value;
+
+            if (!name || !dateStr) return showToast("Please fill all fields");
+            
+            const target = new Date(dateStr).getTime();
+            if (target < Date.now()) return showToast("Date must be in the future");
+
+            try {
+                const userCol = collection(db, 'artifacts', appId, 'users', user.uid, 'exams');
+                await addDoc(userCol, {
+                    name,
+                    target,
+                    type: 'Personal',
+                    created: Date.now()
+                });
+                toggleModal(false);
+                document.getElementById('event-name').value = '';
+                document.getElementById('event-date').value = '';
+            } catch (e) {
+                showToast("Failed to save goal.");
+            }
+        };
+
+        window.deleteCountdown = async (id, isOfficial) => {
+            if (isOfficial) {
+                showToast("Locked: Official Exam Date");
+                return;
+            }
+            if (!user) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'exams', id);
+                await deleteDoc(docRef);
+            } catch (e) {
+                showToast("Delete failed.");
+            }
+        };
+
+        // UI Logic
+        const grid = document.getElementById('countdown-grid');
+        const emptyState = document.getElementById('empty-state');
+
+        function calculateTime(target) {
+            const diff = target - Date.now();
+            if (diff <= 0) return null;
+            return {
+                days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+                hours: Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+                minutes: Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)),
+                seconds: Math.floor((diff % (1000 * 60)) / 1000)
+            };
+        }
+
+        function updateStats() {
+            document.getElementById('stat-total').innerText = countdowns.length;
+            const upsc = countdowns.find(c => c.name.includes('UPSC'));
+            if (upsc) {
+                const t = calculateTime(upsc.target);
+                document.getElementById('stat-upsc').innerText = t ? t.days : '0';
+            }
+            const active = countdowns
+                .filter(c => calculateTime(c.target))
+                .sort((a, b) => a.target - b.target);
+            document.getElementById('stat-next').innerText = active.length > 0 ? active[0].name : 'None';
+        }
+
+        function render() {
+            updateStats();
+            if (countdowns.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+            grid.innerHTML = countdowns.map(c => {
+                const time = calculateTime(c.target);
+                const isExpired = !time;
+                return `
+                    <div class="glass countdown-card p-8 flex flex-col relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-6">
+                            <div class="max-w-[80%]">
+                                <span class="exam-badge mb-2 inline-block">${c.type}</span>
+                                <h3 class="text-xl font-black truncate leading-tight">${c.name}</h3>
+                            </div>
+                            ${!c.isOfficial ? `
+                            <button onclick="deleteCountdown('${c.id}', false)" class="text-slate-600 hover:text-red-400 transition-colors p-2 rounded-lg hover:bg-white/5">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>` : `<div class="p-2" title="Official Date Locked"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="opacity-30"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg></div>`}
+                        </div>
+
+                        ${isExpired ? `
+                            <div class="flex-1 flex flex-col items-center justify-center py-8">
+                                <div class="text-indigo-400 font-black text-3xl tracking-tighter mb-1">D-DAY</div>
+                                <span class="text-slate-500 font-medium">${new Date(c.target).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
+                            </div>
+                        ` : `
+                            <div class="grid grid-cols-4 gap-2 text-center mb-8">
+                                <div class="bg-white/5 rounded-xl py-3 border border-white/5">
+                                    <span class="block text-2xl font-black number-glow leading-none" id="d-${c.id || c.name}">${time.days}</span>
+                                    <span class="text-[9px] uppercase tracking-widest text-slate-500 font-black mt-2 block">Days</span>
+                                </div>
+                                <div class="bg-white/5 rounded-xl py-3 border border-white/5">
+                                    <span class="block text-2xl font-black number-glow leading-none" id="h-${c.id || c.name}">${time.hours}</span>
+                                    <span class="text-[9px] uppercase tracking-widest text-slate-500 font-black mt-2 block">Hrs</span>
+                                </div>
+                                <div class="bg-white/5 rounded-xl py-3 border border-white/5">
+                                    <span class="block text-2xl font-black number-glow leading-none" id="m-${c.id || c.name}">${time.minutes}</span>
+                                    <span class="text-[9px] uppercase tracking-widest text-slate-500 font-black mt-2 block">Min</span>
+                                </div>
+                                <div class="bg-white/5 rounded-xl py-3 border border-white/5">
+                                    <span class="block text-2xl font-black number-glow text-indigo-400 leading-none" id="s-${c.id || c.name}">${time.seconds}</span>
+                                    <span class="text-[9px] uppercase tracking-widest text-slate-500 font-black mt-2 block">Sec</span>
+                                </div>
+                            </div>
+                            <div class="mt-auto pt-4 border-t border-white/10 flex justify-between items-center">
+                                <span class="text-xs font-bold text-slate-500">${new Date(c.target).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[8px] font-black uppercase text-slate-600 tracking-tighter">Live</span>
+                                    <div class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse-soft"></div>
+                                </div>
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.updateTick = () => {
+            countdowns.forEach(c => {
+                const time = calculateTime(c.target);
+                if (time) {
+                    const id = c.id || c.name;
+                    const dEl = document.getElementById(`d-${id}`);
+                    const hEl = document.getElementById(`h-${id}`);
+                    const mEl = document.getElementById(`m-${id}`);
+                    const sEl = document.getElementById(`s-${id}`);
+                    if (dEl) dEl.innerText = time.days;
+                    if (hEl) hEl.innerText = time.hours;
+                    if (mEl) mEl.innerText = time.minutes;
+                    if (sEl) sEl.innerText = time.seconds;
+                }
+            });
+        };
+
+        window.toggleModal = (show) => {
+            const m = document.getElementById('modal');
+            m.classList.toggle('hidden', !show);
+            m.classList.toggle('flex', show);
+        };
+
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-8 left-1/2 -translate-x-1/2 px-8 py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-2xl z-[100] transition-all transform animate-bounce text-sm';
+            toast.innerText = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Global lifecycle
+        initAuth();
+        setInterval(updateTick, 1000);
+    </script>
+</body>
+</html>
